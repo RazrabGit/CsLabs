@@ -36,7 +36,7 @@ namespace ProgramTests
         } 
 
         [Test]
-        public void ParseTree_IsNotFirstTreesWorks()
+        public void ParseTree_ParsesSecondRoot()
         {
             var tree = TreeBuilder.parseTree(File.ReadAllLines(Path.Combine(_testDirectory, "tree1.txt")), 0);
             Assert.That(tree[1].name, Is.EqualTo("B"));

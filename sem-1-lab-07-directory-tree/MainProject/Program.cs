@@ -24,7 +24,7 @@ public class TreeBuilder
         PrintTrees(tree);
     }
 
-    // Сделал отдельно парс дерева
+    // Сделал отдельно парс дерева, исправив его ошибки в виде неправильной рекурсии и работы со структурой
     public static List<Branch> parseTree(string[] lines, int lineIndex)
     {
         List<Branch> result = new List<Branch>();
@@ -35,9 +35,8 @@ public class TreeBuilder
             if (line.StartsWith("BEGIN "))
             {
                 if (beginsCount == 0)
-                {
-                    Branch branch = new Branch(line.Substring(6), parseTree(lines, i + 1));
-                    result.Add(branch);
+                { 
+                    result.Add(new Branch(line.Substring(6), parseTree(lines, i + 1)));
                     beginsCount++;
                 }
                 else beginsCount++;
@@ -56,8 +55,7 @@ public class TreeBuilder
             {
                 if (beginsCount == 0)
                 {
-                    Branch branch = new Branch(line, parseTree(lines, i + 1));
-                    result.Add(branch);
+                    result.Add(new Branch(line, parseTree(lines, i + 1)));
                     beginsCount++;
                 }
                 else beginsCount++;
