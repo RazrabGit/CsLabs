@@ -35,11 +35,14 @@ public class TreeBuilder
             if (line.StartsWith("BEGIN "))
             {
                 if (beginsCount == 0)
-                { 
+                {
                     result.Add(new Branch(line.Substring(6), parseTree(lines, i + 1)));
                     beginsCount++;
                 }
-                else beginsCount++;
+                else
+                {
+                    beginsCount++;
+                }
             }
             else if (line == "END")
             {
@@ -58,7 +61,10 @@ public class TreeBuilder
                     result.Add(new Branch(line, parseTree(lines, i + 1)));
                     beginsCount++;
                 }
-                else beginsCount++;
+                else
+                {
+                    beginsCount++;
+                }
             }
         }
         return result;
