@@ -16,34 +16,52 @@ public class Server
         lobbies.Add(new Lobby());
     }
 
-    public void ConnectPlayer(Player player)
+    public void AddPlayer(Player player)
     {
-        if (player == null) throw new ArgumentNullException("player", "Player doesn't exist");
+        if (player == null) throw new ArgumentNullException(nameof(player), "Player doesn't exist");
 
-        if (!playersByDict.ContainsKey(player.login)) playersByDict.Add(player.login, player);
-        if (!playersByList.Contains(player)) playersByList.Add(player);
+        if (SearchPlayerFromDictByLogin(player.login) == null) playersByDict.Add(player.login, player);
+        else throw new ArgumentException("Player with this login already exist", nameof(player));
 
-        if (player.currentLobby == null)
-        { 
-            Lobby lobby = lobbies[0];
-            lobby.ConnectPlayer(player);
+        if (SearchPlayerFromListByLogin(player.login) == null) playersByList.Add(player);
+        else throw new ArgumentException("Player with this login already exist", nameof(player));
+
+
+        Lobby lobby = lobbies[0];
+        lobby.ConnectPlayer(player);
+    }
+
+    public void ConnectPlayer(string login)
+    {
+        if (login == null || string.IsNullOrWhiteSpace(login)) throw new ArgumentNullException(nameof(login), "Invalid login");
+
+        Player player = SearchPlayerFromDictByLogin(login);
+
+        if (player == null)
+        {
+            player = new Player(login, 100, 0, false);
+            AddPlayer(player);
         }
+
+        player.bIsOnline = true;
     }
 
     public void DisconnectPlayer(Player player)
     {
-        if (player == null) throw new ArgumentNullException("player", "Player doesn't exist");
+        if (player == null) throw new ArgumentNullException(nameof(player), "Player doesn't exist");
 
-        if (player.currentLobby != null) player.currentLobby.DisconnectPlayer(player);
+        if (SearchPlayerFromDictByLogin(player.login) == null) throw new ArgumentException("Player doesn't exist", nameof(player));
 
-        playersByList.Remove(player);
-        playersByDict.Remove(player.login);
+        player.bIsOnline = false;
     }
 
     public void TransferPlayerToLobby(Player player, Lobby lobby)
     {
-        if (player == null) throw new ArgumentNullException("player","Player doesn't exist");
-        if (lobby == null) throw new ArgumentNullException("lobby", "Lobby doesn't exist");
+        if (player == null) throw new ArgumentNullException(nameof(player),"Player doesn't exist");
+        if (lobby == null) throw new ArgumentNullException(nameof(lobby), "Lobby doesn't exist");
+
+        if (!playersByDict.TryGetValue(player.login, out var value)) throw new ArgumentException("Player doesn't exist", nameof(player));
+        if (!lobbies.Contains(lobby)) throw new ArgumentException("Lobby doesn't exist", nameof(lobby));
 
         if (player.currentLobby != null) player.currentLobby.DisconnectPlayer(player);
         lobby.ConnectPlayer(player);
@@ -100,16 +118,18 @@ public class Lobby
 
     public void ConnectPlayer(Player player)
     {
-        if (player == null) throw new ArgumentNullException("player", "Player doesn't exist");
+        if (player == null) throw new ArgumentNullException(nameof(player), "Player doesn't exist");
 
         if (!playersByList.Contains(player)) playersByList.Add(player);
-        if (!playersByDict.ContainsKey(player.login)) playersByDict.Add(player.login, player);
+        if (!playersByDict.TryGetValue(player.login, out var value)) playersByDict.Add(player.login, player);
         player.currentLobby = this;
     }
 
     public void DisconnectPlayer(Player player)
     {
-        if (player == null) throw new ArgumentNullException("player", "Player doesn't exist");
+        if (player == null) throw new ArgumentNullException(nameof(player), "Player doesn't exist");
+
+        if (!playersByDict.TryGetValue(player.login, out var value)) throw new ArgumentException("Player doesn't exist", nameof(player));
 
         playersByList.Remove(player);
         playersByDict.Remove(player.login);
@@ -157,20 +177,19 @@ public class Player
 
     public void AddHealth(float value)
     {
+        if (float.IsNaN(value)) throw new ArgumentNullException(nameof(value), "Cannot add NaN health");
         health = Math.Clamp(health + value, 0, 100);
     }
 
     public void AddLevel(int value)
     {
-        level = Math.Clamp(level + value, 0, 50);
+        long sum = (long)level + value;
+        level = (int)Math.Clamp(sum, 0, 50);
     }
 }
 
 class Program
 {
-    private static bool _bLoadFromFile = false;
-
-    private static Dictionary<string, Player> players = new Dictionary<string, Player>();
     private static Server server = new Server(); 
 
     private static void Main()
@@ -189,7 +208,6 @@ class Program
             Console.WriteLine("7. Show player info");
             Console.WriteLine("8. Create lobby");
             Console.WriteLine("9. Show lobbies count");
-            Console.WriteLine("10. Connect all players");
             Console.WriteLine("0. Exit");
 
             string input = Console.ReadLine();
@@ -227,32 +245,10 @@ class Program
                 case 9:
                     PerformShowLobbiesCount();
                     break;
-                case 10:
-                    PerformConnectAllPlayers();
-                    break;
             }
 
 
         }
-    }
-
-    private static void PerformConnectAllPlayers()
-    {
-        Console.Clear();
-        foreach (var(login, player) in players)
-        {
-            try
-            {
-                server.ConnectPlayer(player);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"{login} isn't connected: {ex.Message}");
-            }
-
-        }
-        Console.WriteLine("Players connected");
-        EnterAnyKey();
     }
 
     private static void PerformCreateLobby()
@@ -278,24 +274,14 @@ class Program
             Console.WriteLine("Enter player login:");
             string input = Console.ReadLine();
             if (input == null || string.IsNullOrWhiteSpace(input)) continue;
-
-            bool bValidPlayer = players.TryGetValue(input, out Player player);
-
             Console.Clear();
-            if (!bValidPlayer || player == null)
-            {
-                Console.WriteLine("Invalid login");
-                EnterAnyKey();
-                return;
-            }
-
             try
             {
-                server.ConnectPlayer(player);
+                server.ConnectPlayer(input);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"{player.login} isn't connected: {ex.Message}");
+                Console.WriteLine($"{input} isn't connected: {ex.Message}");
                 EnterAnyKey();
                 return;
             }
@@ -438,34 +424,19 @@ class Program
             if (!bValidInput || choice < 0 || choice > 2) continue;
 
             Console.Clear();
-            if (choice == 1)
+
+            var stopwatch = Stopwatch.StartNew();
+
+            for (var i = 0; i < 10000; i++)
             {
-                var stopwatch = Stopwatch.StartNew();
-
-                for (var i = 0; i < 10000; i++)
-                {
-                    server.SearchPlayerFromListByLogin(login); 
-                }
-
-                stopwatch.Stop();
-
-                Console.WriteLine("Player found");
-                Console.WriteLine($"Find time: {stopwatch.Elapsed.TotalMilliseconds} ms");
+                if (choice == 1) server.SearchPlayerFromListByLogin(login);
+                else server.SearchPlayerFromDictByLogin(login);
             }
-            else
-            {
-                var stopwatch = Stopwatch.StartNew();
 
-                for (var i = 0; i < 10000; i++)
-                {
-                    server.SearchPlayerFromDictByLogin(login);
-                }
+            stopwatch.Stop();
 
-                stopwatch.Stop();
-
-                Console.WriteLine("Player found");
-                Console.WriteLine($"Find time: {stopwatch.Elapsed.TotalMilliseconds} ms");
-            }
+            Console.WriteLine("Player found");
+            Console.WriteLine($"Find time: {stopwatch.Elapsed.TotalMilliseconds} ms");
 
             EnterAnyKey();
             return;
@@ -524,7 +495,16 @@ class Program
                     EnterAnyKey();
                     return;
                 }
-                player.AddHealth(value);
+                try
+                {
+                    player.AddHealth(value);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine(ex.Message);
+                    EnterAnyKey();
+                    return;
+                }
             }
             else
             {
@@ -546,9 +526,7 @@ class Program
 
     private static void GetPlayers()
     {
-        Random random = new Random();
-
-        if (_bLoadFromFile && File.Exists("players.txt"))
+        if (File.Exists("players.txt"))
         {
             string[] lines = File.ReadAllLines("players.txt");
             foreach (string line in lines)
@@ -569,20 +547,7 @@ class Program
                 if (!bValidValue) continue;
 
                 Player player = new Player(login, health, level, bIsOnline);
-                players.Add(login, player);
-            }
-        }
-        else if (players.Count == 0)
-        {
-            for (int i = 0; i < 100; i++)
-            { 
-                string login = $"Player{i}";
-                float health = (float)random.Next(0, 100);
-                int level = random.Next(0, 50);
-                bool bIsOnline = random.Next(0, 1) == 1 ? true : false;
-
-                Player player = new Player(login, health, level, bIsOnline);
-                players.Add(login, player);
+                server.AddPlayer(player);
             }
         }
     }
