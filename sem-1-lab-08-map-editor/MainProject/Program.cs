@@ -102,7 +102,7 @@ public class Map
 
     public void CopyState(int stateIndex)
     {
-        if (states[stateIndex] == null)
+        if (stateIndex >= states.Count || states[stateIndex] == null)
         {
             Console.WriteLine($"State {stateIndex} does not exist!");
             return;
@@ -143,7 +143,10 @@ public class Map
             states[activeState].player.pos = new Position(x, y);
             Console.WriteLine("Player moved.");
         }
-        else Console.WriteLine("Player cannot move to a cell that is not a ground!");
+        else
+        {
+            Console.WriteLine("Player cannot move to a cell that is not a ground!");
+        }
     }
 
     public void ChangeCell(int x, int y, CellType type)
@@ -158,11 +161,19 @@ public class Map
             states[activeState].cells[y][x].type = type;
             Console.WriteLine("Cell changed.");
         }
-        else Console.WriteLine("You cannot change the cell while the player is here!");
+        else
+        {
+            Console.WriteLine("You cannot change the cell while the player is here!");
+        }
     }
 
     public string[] GetStateLines(int state)
     {
+        if (state >= states.Count || states[state] == null)
+        {
+            Console.WriteLine($"State {state} does not exist!");
+            return null;
+        }
         string[] lines = new string[height];
         for (int i = 0; i < height; i++)
         {
@@ -214,6 +225,13 @@ public class Map
 
     private void SaveState(int stateIndex)
     {
+
+        if (stateIndex >= states.Count || states[stateIndex] == null)
+        {
+            Console.WriteLine($"State {stateIndex} does not exist!");
+            return;
+        }
+
         if (!Directory.Exists(Path.Combine(_savesPath, name))) Directory.CreateDirectory(Path.Combine(_savesPath, name));
         File.WriteAllLines(Path.Combine(_savesPath, name + "/", $"mapstate{stateIndex}.txt"), GetStateLines(stateIndex));
 
@@ -265,8 +283,6 @@ public class Map
 
     public void LoadMap(string name)
     {
-        activeState = 0;
-        states.Clear();
         if (!Directory.Exists(Path.Combine(_savesPath, name)))
         {
             Console.WriteLine("Map with this name does not exist!");
@@ -277,6 +293,10 @@ public class Map
             Console.WriteLine("Map with this name does not exist!");
             return;
         }
+
+        activeState = 0;
+        states.Clear();
+
         string[] stateLines = File.ReadAllLines(Path.Combine(_savesPath, name + "/", name + "Info.txt"));
         string[] sizeInfoLines = stateLines[1].Split("|", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         string statesCountLine = stateLines[0];
@@ -327,7 +347,7 @@ public class Map
         var dir = new DirectoryInfo(Path.Combine(_backupsPath, filename));
         foreach (var file in dir.GetFiles())
         {
-            file.CopyTo(Path.Combine(_savesPath, name + "/", file.Name), true);
+            file.CopyTo(Path.Combine(_savesPath, filename + "/", file.Name), true);
         }
 
         Console.WriteLine("Backup restored.");
@@ -478,6 +498,35 @@ class Program
         }
     }
 
+    private static bool GetCoordinates(out int x, out int y)
+    {
+        Console.Clear();
+        Console.WriteLine("Enter x pos:");
+        string input = Console.ReadLine();
+        bool bValidInput = int.TryParse(input, out int xPos);
+        if (!bValidInput || xPos < 0)
+        {
+            x = -1;
+            y = -1;
+            return false;
+        }
+
+        Console.Clear();
+        Console.WriteLine("Enter y pos:");
+        input = Console.ReadLine();
+        bValidInput = int.TryParse(input, out int yPos);
+        if (!bValidInput || yPos < 0)
+        {
+            x = -1;
+            y = -1;
+            return false;
+        }
+
+        x = xPos;
+        y = yPos;
+        return true;
+    }
+
     private static void MovePlayer()
     {
         if (!IsMapLoaded()) return;
@@ -487,22 +536,10 @@ class Program
 
         while (true)
         {
-            if (xPos < 0)
+            
+            if (xPos < 0 || yPos < 0)
             {
-                Console.Clear();
-                Console.WriteLine("Enter x pos:");
-                string input = Console.ReadLine();
-                bool bValidInput = int.TryParse(input, out xPos);
-                if (!bValidInput || xPos < 0) continue;
-            }
-
-            if (yPos < 0)
-            {
-                Console.Clear();
-                Console.WriteLine("Enter y pos:");
-                string input = Console.ReadLine();
-                bool bValidInput = int.TryParse(input, out yPos);
-                if (!bValidInput || yPos < 0) continue;
+                if (!GetCoordinates(out xPos, out yPos)) continue;
             }
 
             Console.Clear();
@@ -524,22 +561,9 @@ class Program
 
         while (true)
         {
-            if (xPos < 0)
+            if (xPos < 0 || yPos < 0)
             {
-                Console.Clear();
-                Console.WriteLine("Enter x pos:");
-                string input = Console.ReadLine();
-                bool bValidInput = int.TryParse(input, out xPos);
-                if (!bValidInput || xPos < 0) continue;
-            }
-
-            if (yPos < 0)
-            {
-                Console.Clear();
-                Console.WriteLine("Enter y pos:");
-                string input = Console.ReadLine();
-                bool bValidInput = int.TryParse(input, out yPos);
-                if (!bValidInput || yPos < 0) continue;
+                if (!GetCoordinates(out xPos, out yPos)) continue;
             }
 
             if (!cellsAlp.Contains(cell))
