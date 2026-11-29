@@ -23,17 +23,21 @@ public class Character
     private int gold;
     public readonly int power;
     public readonly int defense;
-    public Inventory inventory = new Inventory();
+    public readonly Inventory inventory = new Inventory();
 
-    public Character(string name, float maxHealth, int power, int defense, ECharacterClasses characterClass)
+    public Character(string name, float maxHealth, int level, float experience, int gold, int power, int defense, ECharacterClasses characterClass)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentNullException("Character name cannot be null or empty");
         if (maxHealth <= 0) throw new ArgumentOutOfRangeException("Character max health cannot be zero and less");
         if (power < 0 || defense < 0) throw new ArgumentOutOfRangeException("Character properties cannot be less than zero");
+        if (level < 0 || experience < 0 || gold < 0) throw new ArgumentOutOfRangeException("Character stats cannot be less than zero");
 
         this.name = name;
         this.maxHealth = maxHealth;
         health = maxHealth; // ну а хули оно на нуле при создании
+        this.level = level;
+        this.experience = experience;
+        this.gold = gold;
         this.power = power;
         this.defense = defense;
         this.characterClass = characterClass;
@@ -47,26 +51,28 @@ public class Character
 
     public void RegenHealth(float value)
     {
-        if (value < 0) throw new InvalidOperationException("Character cannot regen less than zero health");
+        if (value < 0 || value == float.NaN) throw new InvalidOperationException("Character cannot regen less than zero health");
         health = Math.Clamp(health + value, 0, maxHealth);
     }
 
     public void AddExp(float value)
     {
-        if (value < 0) throw new InvalidOperationException("Invalid amount of exp cannot be added");
+        if (value < 0 || value == float.NaN) throw new InvalidOperationException("Invalid amount of exp cannot be added");
         experience += value;
     }
 
     public void AddLvl(int value)
     {
         if (value < 0) throw new InvalidOperationException("Invalid amount of lvls cannot be added");
-        level += value;
+        long sum = (long)level + value;
+        level = sum <= int.MaxValue ? (int)sum : int.MaxValue;
     }
 
     public void AddGold(int value)
     {
         if (value < 0) throw new InvalidOperationException("Invalid amount of gold cannot be added");
-        gold += value;
+        long sum = (long)gold + value;
+        gold = sum <= int.MaxValue ? (int)sum : int.MaxValue;
     }
 
     public void SpendGold(int value)
@@ -142,7 +148,25 @@ class Program
     static Character character;
     public static void Main()
     {
-        character = new("Mr. Unrealovsky", 1488, 1337, 67, ECharacterClasses.Rogue);
+        if (File.Exists("character.txt"))
+        {
+            string line = File.ReadAllText("character.txt");
+            
+            string[] info = line.Split('|');
+            if (info.Length < 8) character = new("Mr. Unrealovsky", 1488, 0, 0, 0, 1337, 67, ECharacterClasses.Rogue);
+
+            bool bValidClass = Enum.TryParse<ECharacterClasses>(info[1], out ECharacterClasses characterClass);
+            if (!bValidClass) character = new("Mr. Unrealovsky", 1488, 0, 0, 0, 1337, 67, ECharacterClasses.Rogue);
+
+            character = new(info[0], float.Parse(info[2]), int.Parse(info[3]), float.Parse(info[4]), int.Parse(info[5]), int.Parse(info[6]), int.Parse(info[7]), characterClass);
+           
+        }
+        else
+        {
+            character = new("Mr. Unrealovsky", 1488, 0, 0, 0, 1337, 67, ECharacterClasses.Rogue);
+        }
+
+
         while (true)
         {
             Console.Clear();
@@ -185,14 +209,18 @@ class Program
         }
     }
 
+    public static string GetNumber()
+    {
+        Console.Clear();
+        Console.WriteLine("Enter a number:");
+        return Console.ReadLine();
+    }
+
     public static void PerformOperationsWithFloats(int choice)
     {
         while (true)
         {
-            Console.Clear();
-            Console.WriteLine("Enter a number:");
-            string input = Console.ReadLine();
-            bool bValidInput = float.TryParse(input, out float number);
+            bool bValidInput = float.TryParse(GetNumber(), out float number);
             if (!bValidInput) continue;
             switch (choice)
             {
@@ -217,10 +245,7 @@ class Program
     {
         while (true)
         {
-            Console.Clear();
-            Console.WriteLine("Enter a number:");
-            string input = Console.ReadLine();
-            bool bValidInput = int.TryParse(input, out int number);
+            bool bValidInput = int.TryParse(GetNumber(), out int number);
             if (!bValidInput) continue;
             switch (choice)
             {
