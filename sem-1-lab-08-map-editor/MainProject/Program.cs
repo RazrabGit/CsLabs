@@ -254,13 +254,13 @@ public class Map
         state.cells = new Cell[height][];
         for (int i = 0; i < height; i++)
         {
-            state.cells[i] = new Cell[lines[i].Length];
+            state.cells[i] = new Cell[width];
             for (int j = 0; j < width; j++)
             {
                 switch (lines[i][j])
                 {
                     case 'P':
-                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Ground);
+                        state.cells[i][j] = new Cell(new Position(j, i ), CellType.Ground);
                         state.player = new Player(new Position(j, i));
                         break;
                     case '.':
@@ -360,6 +360,8 @@ class Program
 
     public static void Main()
     {
+        ImportMapFromFile();
+
         while (true)
         {
             Console.Clear();
@@ -417,6 +419,55 @@ class Program
                     break;
             }
         }
+    }
+
+    private static void ImportMapFromFile()
+    {
+        if (!File.Exists("map.txt")) return;
+
+        List<string> lines = new List<string>(File.ReadAllLines("map.txt"));
+        string[] sizeInfoLines = lines[0].Split("|", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        lines.RemoveAt(0);
+
+        bool bValidWidth = int.TryParse(sizeInfoLines[0], out int width);
+        bool bValidHeight = int.TryParse(sizeInfoLines[1], out int height);
+
+        if (!bValidWidth || !bValidHeight || width <= 0 || height <= 0) return;     
+
+        map.name = "map";
+        map.width = width;
+        map.height = height;
+
+        State state = new State();
+        state.cells = new Cell[height][];
+        for (int i = 0; i < height; i++)
+        {
+            state.cells[i] = new Cell[width];
+            for (int j = 0; j < width; j++)
+            {
+                switch (lines[i][j])
+                {
+                    case 'P':
+                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Ground);
+                        state.player = new Player(new Position(j, i));
+                        break;
+                    case '.':
+                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Ground);
+                        break;
+                    case '#':
+                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Wall);
+                        break;
+                    case '~':
+                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Water);
+                        break;
+                    case '^':
+                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Lava);
+                        break;
+                }
+            }
+        }
+
+        map.states.Add(state);
     }
 
     private static void CreateNewMap()
