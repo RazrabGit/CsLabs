@@ -1,0 +1,4 @@
+Stone|700
+Stone|500
+Torch|40
+Iron ingot|8
