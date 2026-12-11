@@ -1,4 +1,5 @@
 ﻿
+using System;
 using System.IO;
 using System.Runtime.CompilerServices;
 
@@ -97,8 +98,8 @@ public class Inventory
 
     public void MergeStacks(int itemStackAIndex, int itemStackBIndex)
     {
-        if (itemStackAIndex >= items.Count) throw new ArgumentException("First stack id is wrong", nameof(itemStackAIndex));
-        if (itemStackBIndex >= items.Count) throw new ArgumentException("Second stack id is wrong", nameof(itemStackBIndex));
+        if (itemStackAIndex >= items.Count || itemStackAIndex < 0) throw new ArgumentException("First stack id is wrong");
+        if (itemStackBIndex >= items.Count || itemStackBIndex < 0) throw new ArgumentException("Second stack id is wrong");
         if (itemStackAIndex == itemStackBIndex) throw new ArgumentException("Only two different stacks can be merged");
 
         ItemStack itemStackA = items[itemStackAIndex];
@@ -119,12 +120,12 @@ public class Inventory
 
     public void SplitStack(int itemStackIndex, int numOfStacks)
     {
-        if (itemStackIndex >= items.Count) throw new ArgumentException("Stack id is wrong", nameof(itemStackIndex));
-        if (numOfStacks <= 1) throw new ArgumentException("Stack must be split into at least two parts", nameof(numOfStacks));
+        if (itemStackIndex >= items.Count || itemStackIndex < 0) throw new ArgumentException("Stack id is wrong");
+        if (numOfStacks <= 1) throw new ArgumentException("Stack must be split into at least two parts");
 
         int total = items[itemStackIndex].quantity;
 
-        if (numOfStacks > total) throw new ArgumentException("Stack cannot be split into amount of parts that are greater than its quantity", nameof(numOfStacks));
+        if (numOfStacks > total) throw new ArgumentException("Stack cannot be split into amount of parts that are greater than its quantity");
 
         int baseCount = total / numOfStacks;
         int remainder = total % numOfStacks;
@@ -141,8 +142,8 @@ public class Inventory
 
     public bool CompareStacks(int itemStackAIndex, int itemStackBIndex)
     {
-        if (itemStackAIndex >= items.Count) throw new ArgumentException("First stack id is wrong", nameof(itemStackAIndex));
-        if (itemStackBIndex >= items.Count) throw new ArgumentException("Second stack id is wrong", nameof(itemStackBIndex));
+        if (itemStackAIndex >= items.Count || itemStackAIndex < 0) throw new ArgumentException("First stack id is wrong");
+        if (itemStackBIndex >= items.Count || itemStackBIndex < 0) throw new ArgumentException("Second stack id is wrong");
 
         ItemStack itemStackA = items[itemStackAIndex];
         ItemStack itemStackB = items[itemStackBIndex];
@@ -164,9 +165,58 @@ public class Inventory
 
 class Program
 {
+    private static Inventory inventory;
+
     public static void Main()
     {
+        LoadInventory();
+
+        while (true)
+        {
+            Console.Clear();
+            Console.WriteLine("1. Create stack");
+            Console.WriteLine("2. Merge stacks");
+            Console.WriteLine("3. Split stack");
+            Console.WriteLine("4. Compare stacks");
+            Console.WriteLine("5. Show inventory");
+            Console.WriteLine("0. Exit");
+
+            string input = Console.ReadLine();
+            bool bValidInput = int.TryParse(input, out int choice);
+            if (!bValidInput || choice < 0 || choice > 5) continue;
+
+            switch (choice)
+            {
+                case 0:
+                    return;
+                case 1:
+                    PerformCreateStack();
+                    break;
+                case 2:
+                    PerformMergeStacks();
+                    break;
+                case 3:
+                    PerformSplitStack();
+                    break;
+                case 4:
+                    PerformCompareStacks();
+                    break;
+                case 5:
+                    PerformShowAllStacks();
+                    break;
+            }
+        }
+    }
+
+    private static void LoadInventory()
+    {
         List<ItemStack> items = new List<ItemStack>();
+
+        if (!File.Exists("stacks.txt"))
+        {
+            inventory = new Inventory(items);
+            return;
+        }
 
         string[] lines = File.ReadAllLines("stacks.txt");
         foreach (string line in lines)
@@ -202,8 +252,201 @@ class Program
             items.Add(stack);
         }
 
-        Inventory inventory = new Inventory(items);
+        inventory = new Inventory(items);
+    }
 
+    private static void PerformCreateStack()
+    {
+        Item item = null;
+        string input = "";
+        bool bValidInput;
+
+        while (true)
+        {
+            if (item == null)
+            {
+                Console.Clear();
+                Console.WriteLine("Choose item:");
+                Console.WriteLine("1. Stone");
+                Console.WriteLine("2. Torch");
+                Console.WriteLine("3. Iron ingot");
+
+                input = Console.ReadLine();
+                bValidInput = int.TryParse(input, out int itemChoice);
+                if (!bValidInput || itemChoice < 1 || itemChoice > 3) continue;
+
+                switch (itemChoice)
+                {
+                    case 1: item = new Stone(); break;
+                    case 2: item = new Torch(); break;
+                    case 3: item = new IronIngot(); break;
+                }
+            }
+
+            Console.Clear();
+            Console.WriteLine("Enter a quantity:");
+            input = Console.ReadLine();
+            bValidInput = int.TryParse(input, out int quantity);
+            if (!bValidInput) continue;
+
+            Console.Clear();
+            try
+            {
+                ItemStack stack = new ItemStack(item, quantity);
+                inventory.AddItem(stack);
+                Console.WriteLine("Stack added.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+
+            EnterAnyKey();
+            return;
+        }
+    }
+
+    private static void PerformMergeStacks()
+    {
+        int indexA = -1;
+
+        bool bfirstInputReady = false;
+        string input = "";
+        bool bValidInput;
+
+        while (true)
+        {
+            Console.Clear();
+            
+
+            if (!bfirstInputReady)
+            {
+                Console.WriteLine("Enter first stack index:");
+                input = Console.ReadLine();
+                bValidInput = int.TryParse(input, out indexA);
+                if (!bValidInput) continue;
+                bfirstInputReady = true;
+            }
+
+            Console.Clear();
+            Console.WriteLine("Enter second stack index:");
+            input = Console.ReadLine();
+            bValidInput = int.TryParse(input, out int indexB);
+            if (!bValidInput) continue;
+
+            Console.Clear();
+            try
+            {
+                inventory.MergeStacks(indexA, indexB);
+                Console.WriteLine("Stacks merged");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+
+            EnterAnyKey();
+            return;
+        }
+    }
+
+    private static void PerformSplitStack()
+    {
+        int index = -1;
+
+        bool bfirstInputReady = false;
+        string input = "";
+        bool bValidInput;
+
+        while (true)
+        {
+            Console.Clear();
+
+            if (!bfirstInputReady)
+            {
+                Console.WriteLine("Enter stack index:");
+                input = Console.ReadLine();
+                bValidInput = int.TryParse(input, out index);
+                if (!bValidInput) continue;
+                bfirstInputReady = true;
+            }
+
+            Console.Clear();
+            Console.WriteLine("Enter parts number:");
+            input = Console.ReadLine();
+            bValidInput = int.TryParse(input, out int parts);
+            if (!bValidInput) continue;
+
+            Console.Clear();
+            try
+            {
+                inventory.SplitStack(index, parts);
+                Console.WriteLine("Stack split");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+
+            EnterAnyKey();
+            return;
+        }
+    }
+
+    private static void PerformCompareStacks()
+    {
+        int indexA = -1;
+
+        bool bfirstInputReady = false;
+        string input = "";
+        bool bValidInput;
+
+        while (true)
+        {
+            Console.Clear();
+
+            if (!bfirstInputReady)
+            {
+                Console.WriteLine("Enter first stack index:");
+                input = Console.ReadLine();
+                bValidInput = int.TryParse(input, out indexA);
+                if (!bValidInput) continue;
+                bfirstInputReady = true;
+            }
+
+            Console.Clear();
+            Console.WriteLine("Enter second stack index:");
+            input = Console.ReadLine();
+            bValidInput = int.TryParse(input, out int indexB);
+            if (!bValidInput) continue;
+
+            Console.Clear();
+            try
+            {
+                bool equal = inventory.CompareStacks(indexA, indexB);
+                Console.WriteLine(equal ? "Stacks equal" : "Stacks not equal");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+
+            EnterAnyKey();
+            return;
+        }
+    }
+
+    private static void PerformShowAllStacks()
+    {
+        Console.Clear();
         Console.WriteLine(inventory.InventoryToString());
+        EnterAnyKey();
+    }
+
+    private static void EnterAnyKey()
+    {
+        Console.WriteLine();
+        Console.WriteLine("Enter any key or leave empty to go back");
+        Console.ReadLine();
     }
 }

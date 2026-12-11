@@ -470,7 +470,7 @@ class Program
                 }
             }
 
-            if (choice == 0)
+            if (choice < 1 || choice > 2)
             {
                 Console.WriteLine("1. Add health");
                 Console.WriteLine("2. Add level");
