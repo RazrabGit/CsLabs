@@ -56,20 +56,20 @@ public sealed class World
                 switch (map[y][x])
                 {
                     case 'M':
-                        objects[y, x] = new Monster();
+                        objects[y, x] = new Monster(new Position(x, y));
                         break;
                     case 'P':
                         player = new Player(30);
                         bFoundPlayer = true;
                         break;
                     case 'F':
-                        objects[y, x] = new Bonfire();
+                        objects[y, x] = new Bonfire(new Position(x, y));
                         break;
                     case 'C':
-                        objects[y, x] = new Chest();
+                        objects[y, x] = new Chest(new Position(x, y));
                         break;
                     case 'T':
-                        objects[y, x] = new Trap();
+                        objects[y, x] = new Trap(new Position(x, y));
                         break;
 
                 }
@@ -90,7 +90,7 @@ public sealed class World
 
     public GameObject? GetObject(int x, int y)
     {
-        if (x >= width || y >= height) return null;
+        if (x >= width || y >= height || x < 0 || y < 0) return null;
         return objects[y, x];
     }
 
@@ -104,7 +104,7 @@ public sealed class World
             {
                 GameObject go = objects[y, x];
                 if (go == null) continue;
-                else sb[x] = go.MapSymbol;
+                sb[x] = go.MapSymbol;
             }
             lines[y] = sb.ToString();
         }

@@ -12,6 +12,11 @@ public abstract class GameObject
 {
     public readonly Position position;
 
+    public GameObject(Position position)
+    {
+        this.position = position;
+    }
+
     public abstract char MapSymbol { get; protected set; }
 
     public abstract string Interact(Player player);
@@ -19,6 +24,8 @@ public abstract class GameObject
 
 public sealed class Monster : GameObject
 {
+    public Monster(Position position) : base(position) { }
+
     public override char MapSymbol { get; protected set; } = 'M';
 
     private const int monsterDamage = 10;
@@ -33,6 +40,8 @@ public sealed class Monster : GameObject
 
 public sealed class Bonfire : GameObject
 {
+    public Bonfire(Position position) : base(position) { }
+
     public override char MapSymbol { get; protected set; } = 'F';
 
     private const int bonfireHeal = 5;
@@ -47,6 +56,8 @@ public sealed class Bonfire : GameObject
 
 public sealed class Chest : GameObject
 {
+    public Chest(Position position) : base(position) { }
+
     public override char MapSymbol { get; protected set; } = 'C';
 
     public bool bIsOpen { get; private set; }
@@ -57,17 +68,16 @@ public sealed class Chest : GameObject
         {
             bIsOpen = true;
             MapSymbol = 'c';
-            return $"Сундук открыт.";
+            return "Сундук открыт.";
         }
-        else
-        {
-            return $"Сундук уже открыт.";
-        }
+        return "Сундук уже открыт.";
     }
 }
 
 public sealed class Trap : GameObject
 {
+    public Trap(Position position) : base(position) { }
+
     public override char MapSymbol { get; protected set; } = 'T';
 
     private const int trapDamage = 15;
@@ -76,17 +86,14 @@ public sealed class Trap : GameObject
 
     public override string Interact(Player player)
     {
-        if (player == null) throw new ArgumentNullException(nameof(player), "Player cannot be null");
         if (!bIsActivated)
         {
+            if (player == null) throw new ArgumentNullException(nameof(player), "Player cannot be null");
             bIsActivated = true;
             player.ApplyDamage(trapDamage);
             return $"Ловушка сработала и нанесла {trapDamage} урона. Здоровье: {player.health}.";
         }
-        else
-        {
-            return $"Ловушка уже сработала.";
-        }
+        return "Ловушка уже сработала.";
          
     }
 }
