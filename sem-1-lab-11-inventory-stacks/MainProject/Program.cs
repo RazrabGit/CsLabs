@@ -63,9 +63,7 @@ public struct ItemStack
 
     public static bool operator !=(ItemStack a, ItemStack b)
     {
-        if (a.item.GetType() != b.item.GetType()) throw new ArgumentException("Items must have identical classes to perform comparison operation");
-
-        return a.quantity != b.quantity;
+        return !(a == b);
     }
 
     
@@ -101,15 +99,16 @@ public class Inventory
     {
         if (itemStackAIndex >= items.Count) throw new ArgumentException("First stack id is wrong", nameof(itemStackAIndex));
         if (itemStackBIndex >= items.Count) throw new ArgumentException("Second stack id is wrong", nameof(itemStackBIndex));
+        if (itemStackAIndex == itemStackBIndex) throw new ArgumentException("Only two different stacks can be merged");
 
         ItemStack itemStackA = items[itemStackAIndex];
         ItemStack itemStackB = items[itemStackBIndex];
 
         if (itemStackA.item.GetType() != itemStackB.item.GetType()) throw new ArgumentException("Items must have identical classes to perform merge operation");
-        int overallQuantity = itemStackA.quantity + itemStackB.quantity;
-        int quantityForNewStack = Math.Min(overallQuantity, itemStackA.item.maxQuantity);
+        long overallQuantity = (long)itemStackA.quantity + itemStackB.quantity;
+        int quantityForNewStack = (int)Math.Min(overallQuantity, itemStackA.item.maxQuantity);
         itemStackA.quantity = quantityForNewStack;
-        itemStackB.quantity = overallQuantity - quantityForNewStack;
+        itemStackB.quantity = (int)(overallQuantity - quantityForNewStack);
 
         items[itemStackAIndex] = itemStackA;
 
@@ -186,13 +185,13 @@ class Program
 
             switch (name)
             {
-                case "Stone":
+                case "Камень":
                     item = new Stone();
                     break;
-                case "Torch":
+                case "Факел":
                     item = new Torch();
                     break;
-                case "Iron ingot":
+                case "Железный слиток":
                     item = new IronIngot();
                     break;
             }
