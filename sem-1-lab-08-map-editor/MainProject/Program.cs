@@ -1,7 +1,4 @@
-﻿using Microsoft.VisualBasic;
-using System;
-using System.Numerics;
-using System.Xml.Linq;
+﻿
 
 namespace lab08;
 
@@ -89,9 +86,14 @@ public class Map
         Console.WriteLine("Map created.");
     }
 
+    private bool IsValidStateIndex(int stateIndex)
+    {
+        return stateIndex >= 0 && stateIndex < states.Count && states[stateIndex] != null;
+    }
+
     public void SelectState(int stateIndex)
     {
-        if (stateIndex >= states.Count || states[stateIndex] == null)
+        if (!IsValidStateIndex(stateIndex))
         {
             Console.WriteLine($"State {stateIndex} does not exist!");
             return;
@@ -102,7 +104,7 @@ public class Map
 
     public void CopyState(int stateIndex)
     {
-        if (stateIndex >= states.Count || states[stateIndex] == null)
+        if (!IsValidStateIndex(stateIndex))
         {
             Console.WriteLine($"State {stateIndex} does not exist!");
             return;
@@ -169,7 +171,7 @@ public class Map
 
     public string[] GetStateLines(int state)
     {
-        if (state >= states.Count || states[state] == null)
+        if (!IsValidStateIndex(state))
         {
             Console.WriteLine($"State {state} does not exist!");
             return null;
@@ -226,7 +228,7 @@ public class Map
     private void SaveState(int stateIndex)
     {
 
-        if (stateIndex >= states.Count || states[stateIndex] == null)
+        if (!IsValidStateIndex(stateIndex))
         {
             Console.WriteLine($"State {stateIndex} does not exist!");
             return;
@@ -250,6 +252,11 @@ public class Map
             return null;
         }
         string[] lines = File.ReadAllLines((Path.Combine(_savesPath, name + "/", $"mapstate{stateIndex}.txt")));
+        return ParseState(lines);
+    }
+
+    public State ParseState(string[] lines)
+    {
         State state = new State();
         state.cells = new Cell[height][];
         for (int i = 0; i < height; i++)
@@ -257,28 +264,32 @@ public class Map
             state.cells[i] = new Cell[width];
             for (int j = 0; j < width; j++)
             {
-                switch (lines[i][j])
-                {
-                    case 'P':
-                        state.cells[i][j] = new Cell(new Position(j, i ), CellType.Ground);
-                        state.player = new Player(new Position(j, i));
-                        break;
-                    case '.':
-                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Ground);
-                        break;
-                    case '#':
-                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Wall);
-                        break;
-                    case '~':
-                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Water);
-                        break;
-                    case '^':
-                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Lava);
-                        break;
-                }
+                char cellSymbol = lines[i][j];
+                if (cellSymbol == 'P') state.player = new Player(new Position(j, i));
+                state.cells[i][j] = new Cell(new Position(j, i), Map.GetCellType(cellSymbol));
             }
         }
         return state;
+    }
+
+    public static CellType GetCellType(char cell)
+    {
+        switch (cell)
+        {
+            case 'P':
+                return CellType.Ground;
+            case '.':
+                return CellType.Ground;
+            case '#':
+                return CellType.Wall;
+            case '~':
+                return CellType.Water;
+            case 'W':
+                return CellType.Water;
+            case '^':
+                return CellType.Lava;
+        }
+        return CellType.Ground;
     }
 
     public void LoadMap(string name)
@@ -294,9 +305,6 @@ public class Map
             return;
         }
 
-        activeState = 0;
-        states.Clear();
-
         string[] stateLines = File.ReadAllLines(Path.Combine(_savesPath, name + "/", name + "Info.txt"));
         string[] sizeInfoLines = stateLines[1].Split("|", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         string statesCountLine = stateLines[0];
@@ -308,6 +316,10 @@ public class Map
             Console.WriteLine("Map info corrupted!");
             return;
         }
+
+        activeState = 0;
+        states.Clear();
+
         this.name = name;
         this.width = width;
         this.height = height;
@@ -438,36 +450,7 @@ class Program
         map.width = width;
         map.height = height;
 
-        State state = new State();
-        state.cells = new Cell[height][];
-        for (int i = 0; i < height; i++)
-        {
-            state.cells[i] = new Cell[width];
-            for (int j = 0; j < width; j++)
-            {
-                switch (lines[i][j])
-                {
-                    case 'P':
-                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Ground);
-                        state.player = new Player(new Position(j, i));
-                        break;
-                    case '.':
-                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Ground);
-                        break;
-                    case '#':
-                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Wall);
-                        break;
-                    case '~':
-                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Water);
-                        break;
-                    case '^':
-                        state.cells[i][j] = new Cell(new Position(j, i), CellType.Lava);
-                        break;
-                }
-            }
-        }
-
-        map.states.Add(state);
+        map.states.Add(map.ParseState(lines.ToArray()));
     }
 
     private static void CreateNewMap()
