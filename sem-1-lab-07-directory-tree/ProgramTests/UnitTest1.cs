@@ -31,14 +31,14 @@ namespace ProgramTests
         [Test]
         public void ParseTree_PreservesNesting()
         {
-            var tree = TreeBuilder.parseTree(File.ReadAllLines(Path.Combine(_testDirectory, "tree.txt")), 0);
+            var tree = TreeBuilder.ParseTree(File.ReadAllLines(Path.Combine(_testDirectory, "tree.txt")), 0);
             Assert.That(tree[0].branches[0].branches[0].name, Is.EqualTo("C"));
         } 
 
         [Test]
         public void ParseTree_ParsesSecondRoot()
         {
-            var tree = TreeBuilder.parseTree(File.ReadAllLines(Path.Combine(_testDirectory, "tree1.txt")), 0);
+            var tree = TreeBuilder.ParseTree(File.ReadAllLines(Path.Combine(_testDirectory, "tree1.txt")), 0);
             Assert.That(tree[1].name, Is.EqualTo("B"));
             Assert.That(tree[1].branches[0].name, Is.EqualTo("SUS"));
         }
@@ -46,7 +46,7 @@ namespace ProgramTests
         [Test]
         public void ParseTree_CheckSingleBranches_WithoutEnd()
         {
-            var tree = TreeBuilder.parseTree(File.ReadAllLines(Path.Combine(_testDirectory, "tree2.txt")), 0);
+            var tree = TreeBuilder.ParseTree(File.ReadAllLines(Path.Combine(_testDirectory, "tree2.txt")), 0);
             Assert.That(tree[0].branches[0].name, Is.EqualTo("B"));
             Assert.That(tree[0].branches[0].branches[0].name, Is.EqualTo("C"));
         }
@@ -54,7 +54,7 @@ namespace ProgramTests
         [Test]
         public void ParseTree_CheckSubSubBranches_WithoutEnd()
         {
-            var tree = TreeBuilder.parseTree(File.ReadAllLines(Path.Combine(_testDirectory, "tree3.txt")), 0);
+            var tree = TreeBuilder.ParseTree(File.ReadAllLines(Path.Combine(_testDirectory, "tree3.txt")), 0);
             Assert.That(tree[0].branches[0].branches[0].branches[0].name, Is.EqualTo("E"));
             Assert.That(tree[0].branches[0].branches[0].branches[1].name, Is.EqualTo("F"));
             Assert.That(tree[0].branches[1].name, Is.EqualTo("D"));

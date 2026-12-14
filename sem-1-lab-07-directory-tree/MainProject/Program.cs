@@ -20,31 +20,20 @@ public class TreeBuilder
     {
         if (!File.Exists("tree.txt")) return; // Добавил проверку на наличие файла
 
-        var tree = parseTree(File.ReadAllLines("tree.txt"), 0);
+        var tree = ParseTree(File.ReadAllLines("tree.txt"), 0);
         PrintTrees(tree);
     }
 
-    // Сделал отдельно парс дерева, исправив его ошибки в виде неправильной рекурсии и работы со структурой
-    public static List<Branch> parseTree(string[] lines, int lineIndex)
+    // Сделал отдельно парс дерева, исправив его ошибки в виде неправильной бесконечной рекурсии и работы со структурой
+    // Теперь не пропускаются каталоги при их переборе
+    public static List<Branch> ParseTree(string[] lines, int lineIndex)
     {
         List<Branch> result = new List<Branch>();
         int beginsCount = 0;
         for (int i = lineIndex; i < lines.Length; i++)
         {
             string line = lines[i].Trim();
-            if (line.StartsWith("BEGIN "))
-            {
-                if (beginsCount == 0)
-                {
-                    result.Add(new Branch(line.Substring(6), parseTree(lines, i + 1)));
-                    beginsCount++;
-                }
-                else
-                {
-                    beginsCount++;
-                }
-            }
-            else if (line == "END")
+            if (line == "END")
             {
                 beginsCount--;
                 if (beginsCount < 0) break;
@@ -56,15 +45,9 @@ public class TreeBuilder
             }
             else
             {
-                if (beginsCount == 0)
-                {
-                    result.Add(new Branch(line, parseTree(lines, i + 1)));
-                    beginsCount++;
-                }
-                else
-                {
-                    beginsCount++;
-                }
+                string name = line.StartsWith("BEGIN ") ? line.Substring(6) : line;
+                if (beginsCount == 0) result.Add(new Branch(name, ParseTree(lines, i + 1)));
+                beginsCount++;
             }
         }
         return result;
@@ -81,7 +64,8 @@ public class TreeBuilder
         Console.ReadLine();
     }
 
-    // c ветвлениями
+    // c ветвлениями (здесь также есть фикс для символов └─ и │. Второй раньше рисовался не правильно, если в основном каталоге дальше элементов нет,
+    // а в дополнительном ещё были, и тогда символ | всё равно рисовался в основном каталоге)
     public static void PrintBranches(List<Branch> tree, string prefix)
     {
         for (int i = 0; i < tree.Count; i++)
