@@ -1,7 +1,4 @@
 ﻿using System.Diagnostics;
-using System.Linq;
-using System.Numerics;
-using System.Reflection.Emit;
 
 namespace lab10;
 
@@ -46,22 +43,26 @@ public class Server
         player.bIsOnline = true;
     }
 
-    public void DisconnectPlayer(Player player)
+    public void DisconnectPlayer(string login)
     {
-        if (player == null) throw new ArgumentNullException(nameof(player), "Player doesn't exist");
+        if (login == null || string.IsNullOrWhiteSpace(login)) throw new ArgumentNullException(nameof(login), "Invalid login");
 
-        if (SearchPlayerFromDictByLogin(player.login) == null) throw new ArgumentException("Player doesn't exist", nameof(player));
+        Player player = SearchPlayerFromDictByLogin(login);
+
+        if (player == null) throw new ArgumentException("Player with this login doesn't exist", nameof(player));
 
         player.bIsOnline = false;
     }
 
-    public void TransferPlayerToLobby(Player player, Lobby lobby)
+    public void TransferPlayerToLobby(string login, Lobby lobby)
     {
-        if (player == null) throw new ArgumentNullException(nameof(player),"Player doesn't exist");
+        if (login == null || string.IsNullOrWhiteSpace(login)) throw new ArgumentNullException(nameof(login), "Invalid login");
         if (lobby == null) throw new ArgumentNullException(nameof(lobby), "Lobby doesn't exist");
 
-        if (!playersByDict.TryGetValue(player.login, out var value)) throw new ArgumentException("Player doesn't exist", nameof(player));
-        if (!lobbies.Contains(lobby)) throw new ArgumentException("Lobby doesn't exist", nameof(lobby));
+        Player player = SearchPlayerFromDictByLogin(login);
+
+        if (player == null) throw new ArgumentException("Player with this login doesn't exist", nameof(player));
+        if (!lobbies.Contains(lobby)) throw new ArgumentException("Lobby doesn't exist on server", nameof(lobby));
 
         if (player.currentLobby != null) player.currentLobby.DisconnectPlayer(player);
         lobby.ConnectPlayer(player);
@@ -83,9 +84,9 @@ public class Server
         return null;
     }
 
-    public List<Player> GetPlayersList()
+    public IReadOnlyList<Player> GetPlayersList()
     {
-        return playersByList;
+        return playersByList.AsReadOnly();
     }
 
     public int GetLobbyIndex(Lobby lobby)
@@ -113,50 +114,32 @@ public class Server
 
 public class Lobby
 {
-    private List<Player> playersByList = new List<Player>();
-    private Dictionary<string, Player> playersByDict = new Dictionary<string, Player>();
+    private Dictionary<string, Player> players = new Dictionary<string, Player>();
 
     public void ConnectPlayer(Player player)
     {
         if (player == null) throw new ArgumentNullException(nameof(player), "Player doesn't exist");
 
-        if (!playersByList.Contains(player)) playersByList.Add(player);
-        if (!playersByDict.TryGetValue(player.login, out var value)) playersByDict.Add(player.login, player);
-        player.currentLobby = this;
+        if (!players.TryGetValue(player.login, out var existing))
+        {
+            player.currentLobby = this;
+            players.Add(player.login, player);
+        }
+        else
+        {
+            existing.currentLobby = this;
+        }
     }
 
     public void DisconnectPlayer(Player player)
     {
         if (player == null) throw new ArgumentNullException(nameof(player), "Player doesn't exist");
 
-        if (!playersByDict.TryGetValue(player.login, out var value)) throw new ArgumentException("Player doesn't exist", nameof(player));
+        if (!players.TryGetValue(player.login, out var registered)) throw new ArgumentException("Player doesn't exist", nameof(player));
 
-        playersByList.Remove(player);
-        playersByDict.Remove(player.login);
-        player.currentLobby = null;
+        players.Remove(player.login);
+        registered.currentLobby = null;
     }
-
-    public Player SearchPlayerFromListByLogin(string login)
-    {
-        for (int i = 0; i < playersByList.Count; i++)
-        {
-            if (playersByList[i].login == login) return playersByList[i];
-        }
-        return null;
-    }
-
-    public Player SearchPlayerFromDictByLogin(string login)
-    {
-        bool bFound = playersByDict.TryGetValue(login, out Player p);
-        if (bFound && p != null) return p;
-        return null;
-    }
-
-    public List<Player> GetPlayersList()
-    {
-        return playersByList;
-    }
-
 }
 
 public class Player
@@ -312,23 +295,14 @@ class Program
             string input = Console.ReadLine();
             if (input == null || string.IsNullOrWhiteSpace(input)) continue;
 
-            Player player = server.SearchPlayerFromDictByLogin(input);
             Console.Clear();
-
-            if (player == null)
-            {
-                Console.WriteLine("Invalid login");
-                EnterAnyKey();
-                return;
-            }
-
             try 
             {
-                server.DisconnectPlayer(player);
+                server.DisconnectPlayer(input);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"{player.login} isn't disconnected: {ex.Message}");
+                Console.WriteLine($"{input} isn't disconnected: {ex.Message}");
                 EnterAnyKey();
                 return;
             }
@@ -340,32 +314,23 @@ class Program
 
     private static void PerformTransferPlayer()
     {
-        Player player = null;
-        string input = "";
+        string login = "";
         while (true)
         {
             Console.Clear();
-            if (player == null)
+            if (login == null || string.IsNullOrWhiteSpace(login))
             {
                 Console.WriteLine("Enter player login:");
-                input = Console.ReadLine();
-                if (input == null || string.IsNullOrWhiteSpace(input)) continue;
+                login = Console.ReadLine();
+                if (login == null || string.IsNullOrWhiteSpace(login)) continue;
 
-                player = server.SearchPlayerFromDictByLogin(input);
-                Console.Clear();
-
-                if (player == null)
-                {
-
-                    Console.WriteLine("Invalid login");
-                    EnterAnyKey();
-                    return;
-                }
+               
+                Console.Clear();             
             }
 
             Console.WriteLine("Enter lobby index:");
-            input = Console.ReadLine();
-            bool bValidInput = int.TryParse(input, out int index);
+            string loobyIndex = Console.ReadLine();
+            bool bValidInput = int.TryParse(loobyIndex, out int index);
             if (!bValidInput || index < 0) continue;
 
             Lobby lobby = server.GetLobby(index);
@@ -381,11 +346,11 @@ class Program
 
             try
             {
-                server.TransferPlayerToLobby(player, lobby);
+                server.TransferPlayerToLobby(login, lobby);
             }
             catch (Exception e)
             {
-                Console.WriteLine($"{player.login} isn't transferred: {e.Message}");
+                Console.WriteLine($"{login} isn't transferred: {e.Message}");
                 EnterAnyKey();
                 return;
             }
