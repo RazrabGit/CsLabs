@@ -14,6 +14,9 @@ public class CharacterTests
         _character = new Character(
             "TestHero",
             100f,
+            0,
+            0f,
+            0,
             10,
             5,
             ECharacterClasses.Warrior);
@@ -24,26 +27,24 @@ public class CharacterTests
     [Test]
     public void Constructor_ShouldThrow_WhenNameIsEmpty()
     {
-        // Этот тест выявит отсутствие проверки имени в текущей версии
         Assert.Throws<ArgumentNullException>(() =>
-            new Character("", 100f, 10, 5, ECharacterClasses.Warrior));
+            new Character("", 100f, 0, 0f, 0, 10, 5, ECharacterClasses.Warrior));
     }
 
     [Test]
     public void Constructor_ShouldThrow_WhenNameIsWhitespace()
     {
         Assert.Throws<ArgumentNullException>(() =>
-            new Character("   ", 100f, 10, 5, ECharacterClasses.Warrior));
+            new Character("   ", 100f, 0, 0f, 0, 10, 5, ECharacterClasses.Warrior));
     }
 
     [Test]
     public void Constructor_ShouldInitializeHealthToMaxHealth()
     {
-        // Проверяем через PrintInfo или через рефлексию — для простоты
-        // предположим, что есть публичное свойство Health (в текущем коде его нет)
-        // В текущей реализации health private, поэтому проверим косвенно:
-        // после создания персонаж должен быть жив (health > 0)
-        Assert.DoesNotThrow(() => _character.TakeDamage(0));
+        var healthField = typeof(Character).GetField("health",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var health = (float)healthField.GetValue(_character);
+        Assert.That(health, Is.EqualTo(100f));
     }
 
     // ---------- TakeDamage ----------
@@ -52,17 +53,16 @@ public class CharacterTests
     public void TakeDamage_ShouldReduceHealth()
     {
         _character.TakeDamage(30f);
-        // Проверяем через PrintInfo или добавив публичное свойство Health
-        // Для теста предположим, что добавим свойство Health (рекомендуется)
-        // Пока используем косвенную проверку:
-        Assert.DoesNotThrow(() => _character.TakeDamage(0));
+        var healthField = typeof(Character).GetField("health",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var health = (float)healthField.GetValue(_character);
+        Assert.That(health, Is.EqualTo(70f).Within(0.01));
     }
 
     [Test]
     public void TakeDamage_ShouldNotGoBelowZero()
     {
         _character.TakeDamage(200f);
-        // Здоровье не должно быть отрицательным — проверяем через рефлексию
         var healthField = typeof(Character).GetField("health",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
         var health = (float)healthField.GetValue(_character);
@@ -75,22 +75,35 @@ public class CharacterTests
         Assert.Throws<InvalidOperationException>(() => _character.TakeDamage(-1f));
     }
 
+    [Test]
+    public void TakeDamage_ShouldThrow_WhenValueIsNaN()
+    {
+        Assert.Throws<InvalidOperationException>(() => _character.TakeDamage(float.NaN));
+    }
+
     // ---------- RegenHealth ----------
 
     [Test]
     public void RegenHealth_ShouldNotExceedMaxHealth()
     {
-        _character.RegenHealth(200f);
+        _character.TakeDamage(50f);          // health = 50, чтобы regen имел смысл
+        _character.RegenHealth(200f);        // должен обрезаться до 100
         var healthField = typeof(Character).GetField("health",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
         var health = (float)healthField.GetValue(_character);
-        Assert.That(health, Is.EqualTo(100f)); // maxHealth = 100
+        Assert.That(health, Is.EqualTo(100f));
     }
 
     [Test]
     public void RegenHealth_ShouldThrow_WhenValueIsNegative()
     {
         Assert.Throws<InvalidOperationException>(() => _character.RegenHealth(-10f));
+    }
+
+    [Test]
+    public void RegenHealth_ShouldThrow_WhenValueIsNaN()
+    {
+        Assert.Throws<InvalidOperationException>(() => _character.RegenHealth(float.NaN));
     }
 
     // ---------- AddExp ----------
@@ -109,6 +122,12 @@ public class CharacterTests
     public void AddExp_ShouldThrow_WhenValueIsNegative()
     {
         Assert.Throws<InvalidOperationException>(() => _character.AddExp(-5f));
+    }
+
+    [Test]
+    public void AddExp_ShouldThrow_WhenValueIsNaN()
+    {
+        Assert.Throws<InvalidOperationException>(() => _character.AddExp(float.NaN));
     }
 
     // ---------- AddLvl ----------

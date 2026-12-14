@@ -28,9 +28,10 @@ public class Character
     public Character(string name, float maxHealth, int level, float experience, int gold, int power, int defense, ECharacterClasses characterClass)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentNullException("Character name cannot be null or empty");
-        if (maxHealth <= 0) throw new ArgumentOutOfRangeException("Character max health cannot be zero and less");
+        if (maxHealth <= 0 || !float.IsFinite(maxHealth)) throw new ArgumentOutOfRangeException("Character max health cannot be zero and less");
         if (power < 0 || defense < 0) throw new ArgumentOutOfRangeException("Character properties cannot be less than zero");
         if (level < 0 || experience < 0 || gold < 0) throw new ArgumentOutOfRangeException("Character stats cannot be less than zero");
+        if (!float.IsFinite(experience)) throw new ArgumentOutOfRangeException("Invalid character experience");
 
         this.name = name;
         this.maxHealth = maxHealth;
@@ -45,20 +46,22 @@ public class Character
 
     public void TakeDamage(float value)
     {
-        if (value < 0) throw new InvalidOperationException("Character cannot take less than zero damage");
+        if (value < 0 || !float.IsFinite(value)) throw new InvalidOperationException("Character cannot take less than zero damage");
         health = Math.Clamp(health - value, 0, maxHealth);
     }
 
     public void RegenHealth(float value)
     {
-        if (value < 0 || value == float.NaN) throw new InvalidOperationException("Character cannot regen less than zero health");
+        if (value < 0 || !float.IsFinite(value)) throw new InvalidOperationException("Character cannot regen less than zero health");
         health = Math.Clamp(health + value, 0, maxHealth);
     }
 
     public void AddExp(float value)
     {
-        if (value < 0 || value == float.NaN) throw new InvalidOperationException("Invalid amount of exp cannot be added");
-        experience += value;
+        if (value < 0 || !float.IsFinite(value)) throw new InvalidOperationException("Invalid amount of exp cannot be added");
+        double sum = (double)experience + value;
+        if (sum > float.MaxValue) experience = float.MaxValue;
+        else experience = (float)sum;
     }
 
     public void AddLvl(int value)
@@ -153,17 +156,17 @@ class Program
             string line = File.ReadAllText("character.txt");
             
             string[] info = line.Split('|');
-            if (info.Length < 8) character = new("Mr. Unrealovsky", 1488, 0, 0, 0, 1337, 67, ECharacterClasses.Rogue);
+            if (info.Length < 8) throw new Exception("Invalid character file format");
 
             bool bValidClass = Enum.TryParse<ECharacterClasses>(info[1], out ECharacterClasses characterClass);
-            if (!bValidClass) character = new("Mr. Unrealovsky", 1488, 0, 0, 0, 1337, 67, ECharacterClasses.Rogue);
+            if (!bValidClass) throw new Exception("Invalid character class");
 
             character = new(info[0], float.Parse(info[2]), int.Parse(info[3]), float.Parse(info[4]), int.Parse(info[5]), int.Parse(info[6]), int.Parse(info[7]), characterClass);
            
         }
         else
         {
-            character = new("Mr. Unrealovsky", 1488, 0, 0, 0, 1337, 67, ECharacterClasses.Rogue);
+            throw new FileNotFoundException("File character.txt not found");
         }
 
 
