@@ -57,7 +57,7 @@ public class GameObjectTests
     public void Monster_Interact_DealsDamage()
     {
         var player = new Player(30);
-        var monster = new Monster();
+        var monster = new Monster(new Position());
 
         string result = monster.Interact(player);
 
@@ -70,7 +70,7 @@ public class GameObjectTests
     {
         var player = new Player(30);
         player.ApplyDamage(20); // health = 10
-        var bonfire = new Bonfire();
+        var bonfire = new Bonfire(new Position());
 
         string result = bonfire.Interact(player);
 
@@ -82,7 +82,7 @@ public class GameObjectTests
     public void Chest_FirstInteract_OpensAndChangesSymbol()
     {
         var player = new Player(30);
-        var chest = new Chest();
+        var chest = new Chest(new Position());
 
         Assert.That(chest.MapSymbol, Is.EqualTo('C'));
         Assert.That(chest.bIsOpen, Is.False);
@@ -98,7 +98,7 @@ public class GameObjectTests
     public void Chest_SecondInteract_ReportsAlreadyOpen()
     {
         var player = new Player(30);
-        var chest = new Chest();
+        var chest = new Chest(new Position());
         chest.Interact(player); // first
 
         string result = chest.Interact(player); // second
@@ -110,7 +110,7 @@ public class GameObjectTests
     public void Trap_FirstInteract_DealsDamageAndActivates()
     {
         var player = new Player(30);
-        var trap = new Trap();
+        var trap = new Trap(new Position());
 
         Assert.That(trap.bIsActivated, Is.False);
 
@@ -125,7 +125,7 @@ public class GameObjectTests
     public void Trap_SecondInteract_DoesNotDealDamageAgain()
     {
         var player = new Player(30);
-        var trap = new Trap();
+        var trap = new Trap(new Position());
         trap.Interact(player); // first, health = 15
 
         string result = trap.Interact(player); // second
