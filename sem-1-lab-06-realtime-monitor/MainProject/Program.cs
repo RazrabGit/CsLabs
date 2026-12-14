@@ -26,14 +26,17 @@ public class Program
 {
     static ServerMonitor monitor = new ServerMonitor();
 
+    static List<double> lastServerCPUData= new List<double>();
     static List<double> lastServerCPUDataTenSec = new List<double>();
     static List<double> lastServerCPUDataOneMin = new List<double>();
     static List<double> lastServerCPUDataFiveMin = new List<double>();
 
+    static List<double> lastServerRAMData = new List<double>();
     static List<double> lastServerRAMDataTenSec = new List<double>();
     static List<double> lastServerRAMDataOneMin = new List<double>();
     static List<double> lastServerRAMDataFiveMin = new List<double>();
 
+    static List<double> lastServerTemperatureData = new List<double>();
     static List<double> lastServerTemperatureDataTenSec = new List<double>();
     static List<double> lastServerTemperatureDataOneMin = new List<double>();
     static List<double> lastServerTemperatureDataFiveMin = new List<double>();
@@ -94,6 +97,10 @@ public class Program
     {
         secondsForCount += 1;
 
+        cpu = Math.Round(cpu);
+        ram = Math.Round(ram);
+        temperature = Math.Round(temperature);
+
         CPUSum(cpu);
         RAMSum(ram);
         TemperatureSum(temperature);
@@ -118,8 +125,6 @@ public class Program
         }
         
         UpdateLine(19, 0, $"CPU: {cpu}%");
-        //UpdateLine(20, "");
-        //UpdateLine(21, "");
         UpdateLine(19, 30, $"RAM: {ram}%");
         UpdateLine(19, 60, $"Temperature: {temperature} °C");  
     }
@@ -162,91 +167,42 @@ public class Program
 
     private static void CPUSum(double cpu)
     {
-        sumOfCPUTenSec += cpu;
-        if (secondsForCount % 10 == 0)
-        {
-            sumOfCPUTenSec /= 10;
-            lastServerCPUDataTenSec.Add(sumOfCPUTenSec);
-            if (lastServerCPUDataTenSec.Count > 20) lastServerCPUDataTenSec.RemoveAt(0);
-            sumOfCPUTenSec = 0;
-        }
-
-        sumOfCPUOneMin += cpu;
-        if (secondsForCount % 60 == 0)
-        {
-            sumOfCPUOneMin /= 60;
-            lastServerCPUDataOneMin.Add(sumOfCPUOneMin);
-            if (lastServerCPUDataOneMin.Count > 20) lastServerCPUDataOneMin.RemoveAt(0);
-            sumOfCPUOneMin = 0;
-        }
-
-        sumOfCPUFiveMin += cpu;
-        if (secondsForCount % 300 == 0)
-        {
-            sumOfCPUFiveMin /= 300;
-            lastServerCPUDataFiveMin.Add(sumOfCPUFiveMin);
-            if (lastServerCPUDataFiveMin.Count > 20) lastServerCPUDataFiveMin.RemoveAt(0);
-            sumOfCPUFiveMin = 0;
-        }
+        Accumulate(cpu, lastServerCPUData);
+        Accumulate(cpu, ref sumOfCPUTenSec, lastServerCPUDataTenSec, 10);
+        Accumulate(cpu, ref sumOfCPUOneMin, lastServerCPUDataOneMin, 60);
+        Accumulate(cpu, ref sumOfCPUFiveMin, lastServerCPUDataFiveMin, 300);
     }
 
     private static void RAMSum(double ram)
     {
-        sumOfRAMTenSec += ram;
-        if (secondsForCount % 10 == 0)
-        {
-            sumOfRAMTenSec /= 10;
-            lastServerRAMDataTenSec.Add(sumOfRAMTenSec);
-            if (lastServerRAMDataTenSec.Count > 20) lastServerRAMDataTenSec.RemoveAt(0);
-            sumOfRAMTenSec = 0;
-        }
-
-        sumOfRAMOneMin += ram;
-        if (secondsForCount % 60 == 0)
-        {
-            sumOfRAMOneMin /= 60;
-            lastServerRAMDataOneMin.Add(sumOfRAMOneMin);
-            if (lastServerRAMDataOneMin.Count > 20) lastServerRAMDataOneMin.RemoveAt(0);
-            sumOfRAMOneMin = 0;
-        }
-
-        sumOfRAMFiveMin += ram;
-        if (secondsForCount % 300 == 0)
-        {
-            sumOfRAMFiveMin /= 300;
-            lastServerRAMDataFiveMin.Add(sumOfRAMFiveMin);
-            if (lastServerRAMDataFiveMin.Count > 20) lastServerRAMDataFiveMin.RemoveAt(0);
-            sumOfRAMFiveMin = 0;
-        }
+        Accumulate(ram, lastServerRAMData);
+        Accumulate(ram, ref sumOfRAMTenSec, lastServerRAMDataTenSec, 10);
+        Accumulate(ram, ref sumOfRAMOneMin, lastServerRAMDataOneMin, 60);
+        Accumulate(ram, ref sumOfRAMFiveMin, lastServerRAMDataFiveMin, 300);
     }
 
     private static void TemperatureSum(double temperature)
     {
-        sumOfTemperatureTenSec += temperature;
-        if (secondsForCount % 10 == 0)
-        {
-            sumOfTemperatureTenSec /= 10;
-            lastServerTemperatureDataTenSec.Add(sumOfTemperatureTenSec);
-            if (lastServerTemperatureDataTenSec.Count > 20) lastServerTemperatureDataTenSec.RemoveAt(0);
-            sumOfTemperatureTenSec = 0;
-        }
+        Accumulate(temperature, lastServerTemperatureData);
+        Accumulate(temperature, ref sumOfTemperatureTenSec, lastServerTemperatureDataTenSec, 10);
+        Accumulate(temperature, ref sumOfTemperatureOneMin, lastServerTemperatureDataOneMin, 60);
+        Accumulate(temperature, ref sumOfTemperatureFiveMin, lastServerTemperatureDataFiveMin, 300);
+    }
 
-        sumOfTemperatureOneMin += temperature;
-        if (secondsForCount % 60 == 0)
+    private static void Accumulate(double value, ref double sum, List<double> history, int windowSeconds)
+    {
+        sum += value;
+        if (secondsForCount % windowSeconds == 0)
         {
-            sumOfTemperatureOneMin /= 60;
-            lastServerTemperatureDataOneMin.Add(sumOfTemperatureOneMin);
-            if (lastServerTemperatureDataOneMin.Count > 20) lastServerTemperatureDataOneMin.RemoveAt(0);
-            sumOfTemperatureOneMin = 0;
+            history.Add(Math.Round(sum / windowSeconds));
+            if (history.Count > 20) history.RemoveAt(0);
+            sum = 0;
         }
+    }
 
-        sumOfTemperatureFiveMin += temperature;
-        if (secondsForCount % 300 == 0)
-        {
-            sumOfTemperatureFiveMin /= 300;
-            lastServerTemperatureDataFiveMin.Add(sumOfTemperatureFiveMin);
-            if (lastServerTemperatureDataFiveMin.Count > 20) lastServerTemperatureDataFiveMin.RemoveAt(0);
-            sumOfTemperatureFiveMin = 0;
-        }
+    private static void Accumulate(double value, List<double> history)
+    {
+        history.Add(value);
+        if (history.Count > 20) history.RemoveAt(0);
     }
 }

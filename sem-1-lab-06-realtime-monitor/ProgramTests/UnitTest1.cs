@@ -109,24 +109,25 @@ namespace lab06.Tests
         }
 
         [Test]
-        public void CPUSum_10SecBuffer_CalculatesCorrectAverage()
+        public void CPUSum_10SecBuffer_CalculatesAverageAndRoundsToInt()
         {
             // Arrange
             var method = typeof(Program).GetMethod("CPUSum", Flags);
             var secField = typeof(Program).GetField("secondsForCount", Flags);
             var listField = typeof(Program).GetField("lastServerCPUDataTenSec", Flags);
 
-            // Act - 10 разных значений: 1, 2, ..., 10. Среднее = 5.5
+            // Act - 10 значений: 1, 2, ..., 10. Сумма = 55, среднее = 5.5
             for (int i = 1; i <= 10; i++)
             {
                 secField.SetValue(null, i);
                 method.Invoke(null, new object[] { (double)i });
             }
 
-            // Assert
+            // Assert - 5.5 округляется до 6 (ToEven: 6 — чётное)
             var list = (List<double>)listField.GetValue(null);
             Assert.That(list.Count, Is.EqualTo(1));
-            Assert.That(list[0], Is.EqualTo(5.5).Within(0.01), "Среднее от 1 до 10 = 5.5");
+            Assert.That(list[0], Is.EqualTo(6.0).Within(0.01),
+                "Среднее 5.5 после Math.Round (ToEven) = 6.0");
         }
 
         [Test]
@@ -286,7 +287,8 @@ namespace lab06.Tests
 
             var list = (List<double>)listField.GetValue(null);
             Assert.That(list.Count, Is.EqualTo(1));
-            Assert.That(list[0], Is.EqualTo(65.5).Within(0.01));
+            Assert.That(list[0], Is.EqualTo(66.0).Within(0.01),
+                "65.5 после Math.Round (ToEven) = 66.0");
         }
 
         [Test]
